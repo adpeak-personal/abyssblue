@@ -252,8 +252,8 @@ class LogCard extends StatelessWidget {
       );
 
   // ── 5. 미니멀 ─────────────────────────────────────────────
-  // 장소 하나만 위에. 사진이 좋을 때 제일 보기 좋다 —
-  // 숫자를 다 빼서 사진을 가리는 게 거의 없다.
+  // 장소와 번호·날짜만 위에. 수심 같은 숫자는 빼서 사진을 거의 가리지 않는다.
+  // 그래도 몇 번째 다이빙이었는지는 남겨야 로그와 이어진다.
   Widget _minimal(double u) => Padding(
         padding: EdgeInsets.fromLTRB(8 * u, 9 * u, 8 * u, 0),
         child: Column(
@@ -271,6 +271,8 @@ class LogCard extends StatelessWidget {
                 letterSpacing: -0.4 * u,
               ),
             ),
+            SizedBox(height: 2 * u),
+            _footer(u),
           ],
         ),
       );
