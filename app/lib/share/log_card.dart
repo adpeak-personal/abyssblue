@@ -177,7 +177,7 @@ class LogCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 13 * u,
+                fontSize: 11 * u,
                 fontWeight: FontWeight.w800,
                 height: 1.05,
                 letterSpacing: -0.6 * u,
@@ -265,7 +265,7 @@ class LogCard extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 11 * u,
+                fontSize: 9 * u,
                 fontWeight: FontWeight.w300,
                 height: 1.15,
                 letterSpacing: -0.4 * u,
