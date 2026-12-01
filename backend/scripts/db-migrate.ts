@@ -8,6 +8,7 @@
 import "dotenv/config";
 import type { RowDataPacket } from "mysql2";
 import { closePool, execute, queryOne } from "../src/db/pool.js";
+import { describeTarget, getDbConfig } from "../src/db/config.js";
 
 interface Step {
   name: string;
@@ -181,6 +182,10 @@ const steps: Step[] = [
 const confirmed = process.argv.includes("--yes");
 
 async function main() {
+  // 운영 DB 를 바꾸는 스크립트다 — 어디에 쓰는지 먼저 보여준다
+  console.log(`대상 DB: ${describeTarget(getDbConfig())}
+`);
+
   const pending: Step[] = [];
   for (const step of steps) {
     if (await step.applied()) console.log(`  이미 적용됨  ${step.name}`);
