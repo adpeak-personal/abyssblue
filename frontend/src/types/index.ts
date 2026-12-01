@@ -132,7 +132,8 @@ export interface DiveLog {
   userId: number;
   diveNo: number;
   date: string;
-  pointId: number;
+  /** 등록된 포인트면 그 id, 목록에 없는 곳을 적었으면 null */
+  pointId: number | null;
   pointName: string;
   maxDepth: number;
   avgDepth: number;

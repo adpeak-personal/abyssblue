@@ -311,9 +311,9 @@ export const toLog = (r: LogRow, sightings: string[]): DiveLog => ({
   userId: r.user_id,
   diveNo: r.dive_no,
   date: toDate(r.dive_date),
-  // 스키마상 포인트는 지워질 수 있어(ON DELETE SET NULL) NULL 이 올 수 있다.
-  // 도메인 타입은 number 라 0 으로 둔다 — point_name 이 비정규화돼 있어 표시에는 지장 없다.
-  pointId: r.point_id ?? 0,
+  // NULL 인 경우가 둘이다: 포인트가 지워졌거나(ON DELETE SET NULL),
+  // 애초에 목록에 없는 곳을 손으로 적었거나. 어느 쪽이든 point_name 은 남아 있다.
+  pointId: r.point_id ?? null,
   pointName: r.point_name,
   maxDepth: num(r.max_depth),
   avgDepth: num(r.avg_depth),

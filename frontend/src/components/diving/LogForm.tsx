@@ -55,7 +55,9 @@ export function LogForm({
 
   const [date, setDate] = useState(log?.date.slice(0, 10) ?? today());
   const [diveTime, setDiveTime] = useState(log?.diveTime ?? "10:30");
-  const [pointId, setPointId] = useState<number | "">(log?.pointId ?? points[0]?.id ?? "");
+  // 포인트는 자유롭게 적는다. 등록된 곳과 이름이 같으면 서버가 알아서 연결해 준다 —
+  // 바다는 등록된 목록보다 넓어서, 고르게만 하면 대부분의 다이빙을 적을 수 없다.
+  const [pointName, setPointName] = useState(log?.pointName ?? "");
   const [entryType, setEntryType] = useState<(typeof ENTRIES)[number]>(log?.entryType ?? "보트");
   const [buddy, setBuddy] = useState(log?.buddy ?? "");
 
@@ -97,7 +99,7 @@ export function LogForm({
     setError(null);
 
     // 서버도 다시 검사하지만, 여기서 걸러야 왕복 없이 바로 알려줄 수 있다
-    if (!pointId) return setError("포인트를 선택해 주세요.");
+    if (!pointName.trim()) return setError("포인트를 적어 주세요.");
     const required = { maxDepth, avgDepth, bottomTime, waterTemp, visibility, weight, tankStart, tankEnd };
     if (Object.values(required).some((v) => v === "")) {
       return setError("수심 · 환경 · 장비 항목을 모두 입력해 주세요.");
@@ -116,7 +118,7 @@ export function LogForm({
         body: JSON.stringify({
           date,
           diveTime,
-          pointId: Number(pointId),
+          pointName: pointName.trim(),
           entryType,
           buddy: buddy.trim() || undefined,
           maxDepth: Number(maxDepth),
@@ -160,18 +162,23 @@ export function LogForm({
           <Field label="입수 시간">
             <input type="time" value={diveTime} onChange={(e) => setDiveTime(e.target.value)} className={inputCls} />
           </Field>
-          <Field label="포인트">
-            <select
-              value={pointId}
-              onChange={(e) => setPointId(Number(e.target.value))}
+          <Field label="포인트" hint="등록된 곳이 아니어도 괜찮아요. 적은 이름 그대로 남습니다.">
+            <input
+              list="dive-points"
+              value={pointName}
+              onChange={(e) => setPointName(e.target.value)}
+              placeholder="예) 양양 기사문"
+              maxLength={100}
               className={inputCls}
-            >
+            />
+            {/* 등록된 포인트는 제안으로만 — 고르면 서버가 포인트 상세와 연결해 준다 */}
+            <datalist id="dive-points">
               {points.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.area})
+                <option key={p.id} value={p.name}>
+                  {p.area}
                 </option>
               ))}
-            </select>
+            </datalist>
           </Field>
           <Field label="입수 방식">
             <select value={entryType} onChange={(e) => setEntryType(e.target.value as typeof entryType)} className={inputCls}>

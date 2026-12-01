@@ -9,7 +9,7 @@ import {
   listLogs,
   updateLog,
 } from "../repositories/logs.js";
-import { findPointById } from "../repositories/points.js";
+import { findPointById, findPointByName } from "../repositories/points.js";
 import { findPublicUsersByIds } from "../repositories/users.js";
 import { refreshLevel } from "../repositories/levels.js";
 import { notify } from "../repositories/notifications.js";
@@ -26,8 +26,9 @@ const logQuerySchema = userQuerySchema.extend({
 const createLogSchema = z
   .object({
     date: z.iso.date(),
-    pointId: z.number().int().positive(),
-    pointName: z.string().min(1).optional(), // 생략 시 포인트 정보에서 채움
+    /** 등록된 포인트를 골랐을 때만 온다. 목록에 없는 곳은 이름만 적는다 */
+    pointId: z.number().int().positive().optional(),
+    pointName: z.string().trim().min(1).max(100),
     maxDepth: z.number().positive().max(200),
     avgDepth: z.number().positive().max(200),
     bottomTime: z.number().int().positive().max(600),
@@ -53,6 +54,30 @@ const createLogSchema = z
   .refine((v) => v.avgDepth <= v.maxDepth, { message: "평균 수심은 최대 수심보다 클 수 없습니다.", path: ["avgDepth"] })
   .refine((v) => v.tankEnd <= v.tankStart, { message: "종료 압력은 시작 압력보다 클 수 없습니다.", path: ["tankEnd"] });
 
+type LogBody = z.infer<typeof createLogSchema>;
+
+/**
+ * 로그에 적을 포인트를 정한다.
+ *
+ * 바다는 등록된 포인트보다 훨씬 넓다 — 목록에 없는 곳에서 더 많이 다이빙한다.
+ * 그래서 이름은 자유롭게 적고, 등록된 곳이면 id 를 같이 달아 둔다.
+ * id 가 있어야 포인트 상세의 "최근 회원 로그" 에 뜬다.
+ *
+ * 고르지 않고 이름만 적었어도 등록된 곳과 같으면 연결해 준다 — 손으로 적었다는
+ * 이유로 연결이 끊기면 아깝다.
+ *
+ * 돌려주는 값이 null 이면 "고른 id 가 없는 포인트" 라는 뜻이다.
+ */
+async function resolvePoint(body: LogBody) {
+  if (body.pointId !== undefined) {
+    const point = await findPointById(body.pointId);
+    if (!point) return null;
+    return { pointId: point.id, pointName: body.pointName };
+  }
+  const match = await findPointByName(body.pointName);
+  return { pointId: match?.id ?? null, pointName: body.pointName };
+}
+
 export const logRoutes: FastifyPluginAsync = async (app) => {
   app.get("/logs", async (req) => {
     const q = logQuerySchema.parse(req.query);
@@ -74,9 +99,9 @@ export const logRoutes: FastifyPluginAsync = async (app) => {
   app.post("/logs", { onRequest: app.requireAuth }, async (req, reply) => {
     const userId = req.authUser!.id;
     const body = createLogSchema.parse(req.body);
-    const point = await findPointById(body.pointId);
-    if (!point) return notFound(reply, "다이빙 포인트를 찾을 수 없습니다.");
-    const log = await createLog({ ...body, userId, pointName: body.pointName ?? point.name });
+    const place = await resolvePoint(body);
+    if (!place) return notFound(reply, "다이빙 포인트를 찾을 수 없습니다.");
+    const log = await createLog({ ...body, userId, ...place });
 
     // 산호·고래는 로그 수가 조건이라 로그를 쓴 뒤에도 확인한다
     void refreshLevel(userId)
@@ -128,10 +153,10 @@ export const logRoutes: FastifyPluginAsync = async (app) => {
     }
 
     const body = createLogSchema.parse(req.body);
-    const point = await findPointById(body.pointId);
-    if (!point) return notFound(reply, "다이빙 포인트를 찾을 수 없습니다.");
+    const place = await resolvePoint(body);
+    if (!place) return notFound(reply, "다이빙 포인트를 찾을 수 없습니다.");
 
-    return await updateLog(id, { ...body, pointName: body.pointName ?? point.name });
+    return await updateLog(id, { ...body, ...place });
   });
 
   /**

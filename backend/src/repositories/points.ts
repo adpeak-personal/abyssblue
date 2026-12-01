@@ -68,3 +68,18 @@ export async function findPointById(id: number): Promise<DivePoint | undefined> 
   const temps = await waterTempsFor([id]);
   return toPoint(row, temps.get(id) ?? []);
 }
+
+/**
+ * 이름으로 등록된 포인트 찾기.
+ *
+ * 로그북에서 포인트를 손으로 적었을 때, 등록된 곳과 이름이 같으면 연결해 주려고 쓴다.
+ * 고르지 않고 적었다고 포인트 상세의 "최근 회원 로그" 에서 빠지면 아깝다.
+ *
+ * 앞뒤 공백만 무시한다 — DB 콜레이션이 utf8mb4_0900_ai_ci 라 대소문자는 이미 같게 본다.
+ */
+export async function findPointByName(name: string): Promise<DivePoint | undefined> {
+  const row = await queryOne<PointRow>("SELECT * FROM dive_points WHERE name = ?", [name.trim()]);
+  if (!row) return undefined;
+  const temps = await waterTempsFor([row.id]);
+  return toPoint(row, temps.get(row.id) ?? []);
+}

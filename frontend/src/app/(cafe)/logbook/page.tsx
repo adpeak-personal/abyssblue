@@ -115,7 +115,12 @@ export default async function LogbookPage() {
                 <span className="text-lg font-extrabold leading-none">{l.diveNo}</span>
               </div>
               <div className="min-w-0">
-                <Link href={`/points/${l.pointId}`} className="block truncate font-bold text-gray-900 hover:text-ocean-700">{l.pointName}</Link>
+                {l.pointId ? (
+                  <Link href={`/points/${l.pointId}`} className="block truncate font-bold text-gray-900 hover:text-ocean-700">{l.pointName}</Link>
+                ) : (
+                  // 등록된 포인트가 아니면 갈 상세 화면이 없다
+                  <span className="block truncate font-bold text-gray-900">{l.pointName}</span>
+                )}
                 <p className="text-xs text-gray-400">{l.date.replaceAll("-", ".")} · {l.suit}</p>
                 <span className="mt-0.5 flex text-amber-400">{Array.from({ length: l.rating }).map((_, i) => <Star key={i} size={11} fill="currentColor" />)}</span>
               </div>

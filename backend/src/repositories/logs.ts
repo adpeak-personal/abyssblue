@@ -92,7 +92,7 @@ export async function getLogStats(userId?: number): Promise<DiveLogStats> {
             MAX(max_depth) AS max_depth,
             SUM(bottom_time) AS total_bottom_time,
             AVG(water_temp) AS avg_water_temp,
-            COUNT(DISTINCT point_id) AS points_visited
+            COUNT(DISTINCT point_name) AS points_visited
        FROM dive_logs ${userId === undefined ? "" : "WHERE user_id = ?"}`,
     userId === undefined ? [] : [userId],
   );

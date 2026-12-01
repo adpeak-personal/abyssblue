@@ -97,7 +97,7 @@ export function getLogStats(userId: number) {
     maxDepth: Math.max(...logs.map((l) => l.maxDepth)),
     totalBottomTime: logs.reduce((s, l) => s + l.bottomTime, 0),
     avgWaterTemp: Math.round(logs.reduce((s, l) => s + l.waterTemp, 0) / logs.length),
-    pointsVisited: new Set(logs.map((l) => l.pointId)).size,
+    pointsVisited: new Set(logs.map((l) => l.pointName)).size,
   };
 }
 
