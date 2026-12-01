@@ -42,6 +42,7 @@ const _sample = DiveLog(
 class _CardPreviewScreenState extends State<CardPreviewScreen> {
   final _cardKey = GlobalKey();
   CardRatio _ratio = CardRatio.story;
+  CardStyle _style = CardStyle.centered;
   Uint8List? _photo;
   bool _busy = false;
 
@@ -98,6 +99,7 @@ class _CardPreviewScreenState extends State<CardPreviewScreen> {
                     child: LogCard(
                       log: _log,
                       ratio: _ratio,
+                      style: _style,
                       background: _photo == null ? null : MemoryImage(_photo!),
                     ),
                   ),
@@ -110,6 +112,25 @@ class _CardPreviewScreenState extends State<CardPreviewScreen> {
       ),
     );
   }
+
+  /// 배치 고르기.
+  ///
+  /// 가로 ListView 안에 칩을 넣었더니 글씨가 잘렸다. Wrap 은 자식 크기를
+  /// 그대로 재서 넣으므로 라벨 길이에 상관없이 멀쩡하다.
+  Widget _stylePicker() => Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        alignment: WrapAlignment.center,
+        children: [
+          for (final st in CardStyle.values)
+            ChoiceChip(
+              label: Text(st.label),
+              selected: st == _style,
+              showCheckmark: false,
+              onSelected: (_) => setState(() => _style = st),
+            ),
+        ],
+      );
 
   /// 비율 고르기.
   ///
@@ -149,6 +170,8 @@ class _CardPreviewScreenState extends State<CardPreviewScreen> {
         color: const Color(0xFF1E293B),
         child: Column(
           children: [
+            _stylePicker(),
+            const SizedBox(height: 10),
             _ratioPicker(),
             const SizedBox(height: 12),
             Row(
