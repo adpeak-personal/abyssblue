@@ -1,7 +1,14 @@
 import type { FastifyPluginAsync } from "fastify";
 import { z } from "zod";
-import { notFound, optionalQuery } from "../lib/http.js";
-import { createLog, getLogStats, listLogs } from "../repositories/logs.js";
+import { idParamSchema, notFound, optionalQuery } from "../lib/http.js";
+import {
+  createLog,
+  deleteLog,
+  findLogById,
+  getLogStats,
+  listLogs,
+  updateLog,
+} from "../repositories/logs.js";
 import { findPointById } from "../repositories/points.js";
 import { findPublicUsersByIds } from "../repositories/users.js";
 import { refreshLevel } from "../repositories/levels.js";
@@ -85,5 +92,63 @@ export const logRoutes: FastifyPluginAsync = async (app) => {
       .catch((err) => req.log.warn({ err }, "등급 갱신 실패"));
 
     return reply.code(201).send(log);
+  });
+
+  /**
+   * 로그 한 건.
+   *
+   * 비공개 로그는 본인에게만 보여준다 — 주소만 알면 남의 비공개 기록이
+   * 보이면 "비공개" 가 아무 의미가 없다.
+   */
+  app.get("/logs/:id", async (req, reply) => {
+    const { id } = idParamSchema.parse(req.params);
+    const log = await findLogById(id);
+    if (!log) return notFound(reply, "로그를 찾을 수 없습니다.");
+    if (!log.isPublic && req.authUser?.id !== log.userId) {
+      return notFound(reply, "로그를 찾을 수 없습니다.");
+    }
+    return log;
+  });
+
+  /**
+   * 로그 수정 — 본인만.
+   *
+   * 운영진에게도 열어 두지 않는다. 남의 다이빙 기록(수심·시간)을 고치는 건
+   * 운영이 할 일이 아니다. 문제가 되는 메모는 삭제로 처리한다.
+   *
+   * 본문은 작성과 같은 모양을 전부 받는다 — 화면이 폼 전체를 보내므로
+   * 일부만 받는 것보다 어긋날 여지가 적다.
+   */
+  app.patch("/logs/:id", { onRequest: app.requireAuth }, async (req, reply) => {
+    const { id } = idParamSchema.parse(req.params);
+    const log = await findLogById(id);
+    if (!log) return notFound(reply, "로그를 찾을 수 없습니다.");
+    if (log.userId !== req.user.id) {
+      return reply.code(403).send({ message: "내 로그만 고칠 수 있습니다." });
+    }
+
+    const body = createLogSchema.parse(req.body);
+    const point = await findPointById(body.pointId);
+    if (!point) return notFound(reply, "다이빙 포인트를 찾을 수 없습니다.");
+
+    return await updateLog(id, { ...body, pointName: body.pointName ?? point.name });
+  });
+
+  /**
+   * 로그 삭제 — 본인, 그리고 운영진.
+   *
+   * 운영진을 포함하는 이유: 공개 로그의 메모가 신고될 수 있고, 그때 지울 사람이 필요하다.
+   * 등급은 다시 계산하지 않는다 — 승급만 하고 강등은 없다 (lib/levels.ts).
+   */
+  app.delete("/logs/:id", { onRequest: app.requireAuth }, async (req, reply) => {
+    const { id } = idParamSchema.parse(req.params);
+    const log = await findLogById(id);
+    if (!log) return notFound(reply, "로그를 찾을 수 없습니다.");
+    if (log.userId !== req.user.id && req.user.level !== "운영진") {
+      return reply.code(403).send({ message: "내 로그만 지울 수 있습니다." });
+    }
+
+    await deleteLog(id);
+    return reply.code(204).send();
   });
 };

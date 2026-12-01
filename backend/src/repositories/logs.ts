@@ -1,6 +1,6 @@
 // 다이브 로그 저장소 (MySQL)
 import type { RowDataPacket } from "mysql2";
-import { query, queryOne, transaction } from "../db/pool.js";
+import { execute, query, queryOne, transaction } from "../db/pool.js";
 import type { DiveLog } from "../types.js";
 import { toLog, type LogRow } from "./rows.js";
 
@@ -10,6 +10,13 @@ export interface DiveLogStats {
   totalBottomTime: number; // 분
   avgWaterTemp: number;
   pointsVisited: number;
+  /**
+   * 다음 다이브 번호 — 작성 화면이 미리 보여 주는 값.
+   *
+   * 로그 수 + 1 이 아니다. 중간 로그를 지우면 번호에 구멍이 남고(7번은 계속 7번이다),
+   * 서버는 최대 번호 + 1 로 채번한다. 로그 수로 계산하면 화면과 실제가 어긋난다.
+   */
+  nextDiveNo: number;
 }
 
 interface SightingRow extends RowDataPacket {
@@ -70,6 +77,7 @@ export async function listLogs(q: LogQuery = {}): Promise<DiveLog[]> {
 
 interface StatsRow extends RowDataPacket {
   total_dives: number;
+  next_dive_no: number;
   max_depth: string | number | null;
   total_bottom_time: string | number | null;
   avg_water_temp: string | number | null;
@@ -80,6 +88,7 @@ interface StatsRow extends RowDataPacket {
 export async function getLogStats(userId?: number): Promise<DiveLogStats> {
   const row = await queryOne<StatsRow>(
     `SELECT COUNT(*) AS total_dives,
+            COALESCE(MAX(dive_no), 0) + 1 AS next_dive_no,
             MAX(max_depth) AS max_depth,
             SUM(bottom_time) AS total_bottom_time,
             AVG(water_temp) AS avg_water_temp,
@@ -89,7 +98,10 @@ export async function getLogStats(userId?: number): Promise<DiveLogStats> {
   );
 
   if (!row || Number(row.total_dives) === 0) {
-    return { totalDives: 0, maxDepth: 0, totalBottomTime: 0, avgWaterTemp: 0, pointsVisited: 0 };
+    return {
+      totalDives: 0, maxDepth: 0, totalBottomTime: 0,
+      avgWaterTemp: 0, pointsVisited: 0, nextDiveNo: 1,
+    };
   }
 
   return {
@@ -98,6 +110,7 @@ export async function getLogStats(userId?: number): Promise<DiveLogStats> {
     totalBottomTime: Number(row.total_bottom_time ?? 0),
     avgWaterTemp: Math.round(Number(row.avg_water_temp ?? 0) * 10) / 10,
     pointsVisited: Number(row.points_visited),
+    nextDiveNo: Number(row.next_dive_no ?? 1),
   };
 }
 
@@ -145,4 +158,61 @@ export async function createLog(data: Omit<DiveLog, "id" | "diveNo">): Promise<D
   const created = await findLogById(id);
   if (!created) throw new Error("로그 생성 후 조회에 실패했습니다.");
   return created;
+}
+
+/** 로그 내용 (고치지 않는 것 — 누구 것인지, 몇 번째 다이빙인지 — 은 뺀다) */
+export type LogContent = Omit<DiveLog, "id" | "userId" | "diveNo">;
+
+/**
+ * 로그 수정.
+ *
+ * `user_id` 와 `dive_no` 는 건드리지 않는다 — 남의 로그북으로 옮기거나
+ * 번호를 바꾸면 "몇 번째 다이빙" 이라는 기록의 의미가 흔들린다.
+ *
+ * 관찰 생물은 지우고 다시 넣는다. 고친 목록과 비교해 더하고 빼는 것보다
+ * 단순하고, 한 로그에 몇 개 안 달리는 값이다.
+ */
+export async function updateLog(id: number, data: LogContent): Promise<DiveLog | undefined> {
+  await transaction(async (conn) => {
+    await conn.execute(
+      `UPDATE dive_logs SET dive_date=?, point_id=?, point_name=?, max_depth=?, avg_depth=?,
+         bottom_time=?, water_temp=?, visibility=?, suit=?, weight=?, tank_start=?, tank_end=?,
+         buddy=?, dive_time=?, entry_type=?, current=?, weather=?, waves=?, tank=?,
+         is_public=?, memo=?, rating=?
+       WHERE id = ?`,
+      [
+        data.date.slice(0, 10), data.pointId ?? null, data.pointName,
+        data.maxDepth, data.avgDepth, data.bottomTime, data.waterTemp, data.visibility,
+        data.suit, data.weight, data.tankStart, data.tankEnd, data.buddy ?? null,
+        data.diveTime ?? null, data.entryType ?? null, data.current ?? null,
+        data.weather ?? null, data.waves ?? null, data.tank ?? null,
+        data.isPublic ? 1 : 0, data.memo, data.rating,
+        id,
+      ],
+    );
+
+    await conn.execute("DELETE FROM dive_log_sightings WHERE log_id = ?", [id]);
+    for (const species of new Set(data.sightings)) {
+      await conn.execute("INSERT INTO dive_log_sightings (log_id, species) VALUES (?,?)", [
+        id,
+        species,
+      ]);
+    }
+  });
+
+  return findLogById(id);
+}
+
+/**
+ * 로그 삭제.
+ *
+ * 글·댓글과 달리 정말 지운다. 로그북은 내 기록이라 남이 볼 일이 없고,
+ * 참조하는 것도 관찰 생물뿐이다 (CASCADE 로 함께 사라진다).
+ *
+ * 비는 번호는 그대로 둔다 — 7번 다이빙은 지나고 나면 계속 7번이다.
+ * 뒤 번호를 당기면 이미 적어 둔 기록과 어긋난다.
+ */
+export async function deleteLog(id: number): Promise<boolean> {
+  const res = await execute("DELETE FROM dive_logs WHERE id = ?", [id]);
+  return res.affectedRows > 0;
 }

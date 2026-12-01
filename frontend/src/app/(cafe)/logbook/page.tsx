@@ -5,6 +5,7 @@ import { apiGet } from "@/lib/api";
 import { getCurrentProfile, getDiveStats } from "@/lib/session";
 import type { DiveLog } from "@/types";
 import { Card, PageTitle, SectionHeader, Tag } from "@/components/ui";
+import { LogActions } from "@/components/diving/LogActions";
 
 export const metadata = { title: "나의 로그북" };
 
@@ -138,6 +139,7 @@ export default async function LogbookPage() {
               {l.sightings.length > 0 && <p className="mt-0.5 line-clamp-1 text-ocean-700">🐟 {l.sightings.join(", ")}</p>}
               {l.memo && <p className="mt-0.5 line-clamp-1 text-gray-400">“{l.memo}”</p>}
             </div>
+            <LogActions logId={l.id} diveNo={l.diveNo} />
           </article>
         ))}
       </section>

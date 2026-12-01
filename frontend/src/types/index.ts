@@ -144,6 +144,15 @@ export interface DiveLog {
   tankStart: number; // bar
   tankEnd: number;
   buddy?: string;
+  /** 아래는 선택 입력 — 다이브 컴퓨터가 아니라 사람이 적는 값이라 비어 있을 수 있다 */
+  diveTime?: string; // HH:MM
+  entryType?: "보트" | "비치";
+  current?: "없음" | "약함" | "보통" | "강함";
+  weather?: "맑음" | "흐림" | "비";
+  waves?: "잔잔" | "약간" | "높음";
+  tank?: string;
+  /** 끄면 포인트 상세의 "최근 회원 로그" 에 안 뜬다. 내 로그북에는 그대로 남는다 */
+  isPublic: boolean;
   sightings: string[];
   memo: string;
   rating: number;

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Star, X } from "lucide-react";
 import { ApiError, apiFetch } from "@/lib/api";
-import type { DivePoint } from "@/types";
+import type { DiveLog, DivePoint } from "@/types";
 
 const inputCls = "w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-ocean-400";
 
@@ -35,35 +35,50 @@ function Field({ label, children, hint }: { label: string; children: React.React
 /** 숫자 입력 — 비어 있으면 빈 문자열을 유지한다 (0 이 멋대로 들어가지 않게) */
 type NumField = number | "";
 
-export function LogForm({ points, nextDiveNo }: { points: DivePoint[]; nextDiveNo: number }) {
+/**
+ * 다이브 로그 작성·수정 폼.
+ *
+ * `log` 이 있으면 수정이다 — 화면이 거의 같아서 폼을 따로 두지 않는다.
+ * 두 벌로 나누면 항목을 하나 더할 때마다 양쪽을 고쳐야 하고, 한쪽을 빠뜨린다.
+ */
+export function LogForm({
+  points,
+  nextDiveNo,
+  log,
+}: {
+  points: DivePoint[];
+  nextDiveNo: number;
+  log?: DiveLog;
+}) {
   const router = useRouter();
+  const editing = Boolean(log);
 
-  const [date, setDate] = useState(today());
-  const [diveTime, setDiveTime] = useState("10:30");
-  const [pointId, setPointId] = useState<number | "">(points[0]?.id ?? "");
-  const [entryType, setEntryType] = useState<(typeof ENTRIES)[number]>("보트");
-  const [buddy, setBuddy] = useState("");
+  const [date, setDate] = useState(log?.date.slice(0, 10) ?? today());
+  const [diveTime, setDiveTime] = useState(log?.diveTime ?? "10:30");
+  const [pointId, setPointId] = useState<number | "">(log?.pointId ?? points[0]?.id ?? "");
+  const [entryType, setEntryType] = useState<(typeof ENTRIES)[number]>(log?.entryType ?? "보트");
+  const [buddy, setBuddy] = useState(log?.buddy ?? "");
 
-  const [maxDepth, setMaxDepth] = useState<NumField>("");
-  const [avgDepth, setAvgDepth] = useState<NumField>("");
-  const [bottomTime, setBottomTime] = useState<NumField>("");
-  const [waterTemp, setWaterTemp] = useState<NumField>("");
-  const [visibility, setVisibility] = useState<NumField>("");
-  const [current, setCurrent] = useState<(typeof CURRENTS)[number]>("없음");
-  const [weather, setWeather] = useState<(typeof WEATHERS)[number]>("맑음");
-  const [waves, setWaves] = useState<(typeof WAVES)[number]>("잔잔");
+  const [maxDepth, setMaxDepth] = useState<NumField>(log?.maxDepth ?? "");
+  const [avgDepth, setAvgDepth] = useState<NumField>(log?.avgDepth ?? "");
+  const [bottomTime, setBottomTime] = useState<NumField>(log?.bottomTime ?? "");
+  const [waterTemp, setWaterTemp] = useState<NumField>(log?.waterTemp ?? "");
+  const [visibility, setVisibility] = useState<NumField>(log?.visibility ?? "");
+  const [current, setCurrent] = useState<(typeof CURRENTS)[number]>(log?.current ?? "없음");
+  const [weather, setWeather] = useState<(typeof WEATHERS)[number]>(log?.weather ?? "맑음");
+  const [waves, setWaves] = useState<(typeof WAVES)[number]>(log?.waves ?? "잔잔");
 
-  const [suit, setSuit] = useState(SUITS[0]);
-  const [weight, setWeight] = useState<NumField>(6);
-  const [tank, setTank] = useState(TANKS[0]);
-  const [tankStart, setTankStart] = useState<NumField>(200);
-  const [tankEnd, setTankEnd] = useState<NumField>(60);
+  const [suit, setSuit] = useState(log?.suit ?? SUITS[0]);
+  const [weight, setWeight] = useState<NumField>(log?.weight ?? 6);
+  const [tank, setTank] = useState(log?.tank ?? TANKS[0]);
+  const [tankStart, setTankStart] = useState<NumField>(log?.tankStart ?? 200);
+  const [tankEnd, setTankEnd] = useState<NumField>(log?.tankEnd ?? 60);
 
-  const [rating, setRating] = useState(4);
-  const [sightings, setSightings] = useState<string[]>([]);
+  const [rating, setRating] = useState(log?.rating ?? 4);
+  const [sightings, setSightings] = useState<string[]>(log?.sightings ?? []);
   const [draft, setDraft] = useState("");
-  const [memo, setMemo] = useState("");
-  const [isPublic, setIsPublic] = useState(true);
+  const [memo, setMemo] = useState(log?.memo ?? "");
+  const [isPublic, setIsPublic] = useState(log?.isPublic ?? true);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -96,8 +111,8 @@ export function LogForm({ points, nextDiveNo }: { points: DivePoint[]; nextDiveN
 
     setSubmitting(true);
     try {
-      await apiFetch("/logs", {
-        method: "POST",
+      await apiFetch(editing ? `/logs/${log!.id}` : "/logs", {
+        method: editing ? "PATCH" : "POST",
         body: JSON.stringify({
           date,
           diveTime,
@@ -137,7 +152,7 @@ export function LogForm({ points, nextDiveNo }: { points: DivePoint[]; nextDiveN
         <h2 className="mb-4 font-bold text-gray-900">기본 정보</h2>
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="다이브 번호" hint="저장할 때 자동으로 매겨져요">
-            <input value={nextDiveNo} readOnly className={`${inputCls} bg-gray-50 text-gray-500`} />
+            <input value={log ? log.diveNo : nextDiveNo} readOnly className={`${inputCls} bg-gray-50 text-gray-500`} />
           </Field>
           <Field label="날짜">
             <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} className={inputCls} />
@@ -287,7 +302,7 @@ export function LogForm({ points, nextDiveNo }: { points: DivePoint[]; nextDiveN
           className="flex items-center gap-2 rounded-lg bg-ocean-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-ocean-700 disabled:opacity-60"
         >
           {submitting && <Loader2 size={16} className="animate-spin" />}
-          로그 저장
+          {editing ? "수정 저장" : "로그 저장"}
         </button>
       </div>
     </form>
