@@ -27,7 +27,7 @@ const _log = DiveLog(
 Future<void> _pump(WidgetTester tester, DiveLog log) => tester.pumpWidget(
       MaterialApp(
         home: Center(
-          child: SizedBox(width: 360, child: LogCard(log: log, nickname: '블루매니저')),
+          child: SizedBox(width: 360, child: LogCard(log: log)),
         ),
       ),
     );
@@ -36,13 +36,18 @@ void main() {
   testWidgets('로그 값이 카드에 그대로 나온다', (tester) async {
     await _pump(tester, _log);
 
+    // 포인트 이름이 맨 위, 숫자 넷이 한 줄, 맨 아래 번호·날짜
+    expect(find.text('울릉도 어디쯤'), findsOneWidget);
+
     expect(find.text('22.5m'), findsOneWidget);
-    expect(find.text('최대 수심'), findsOneWidget);
+    expect(find.text('최대수심'), findsOneWidget);
     expect(find.text('38분'), findsOneWidget);
     expect(find.text('15°C'), findsOneWidget);
     expect(find.text('12m'), findsOneWidget);
-    expect(find.text('울릉도 어디쯤'), findsOneWidget);
-    expect(find.text('DIVE #87 · 2026.11.28 · 블루매니저'), findsOneWidget);
+
+    expect(find.text('DIVE #87 · 2026.11.28'), findsOneWidget);
+    // 닉네임은 카드에 넣지 않는다
+    expect(find.textContaining('블루매니저'), findsNothing);
   });
 
   testWidgets('소수점 0 은 떼고 보여준다', (tester) async {

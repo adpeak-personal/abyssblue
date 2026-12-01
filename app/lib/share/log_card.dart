@@ -32,7 +32,6 @@ class LogCard extends StatelessWidget {
     required this.log,
     this.background,
     this.ratio = CardRatio.story,
-    this.nickname,
   });
 
   final DiveLog log;
@@ -40,7 +39,6 @@ class LogCard extends StatelessWidget {
   /// 고른 사진. null 이면 그라데이션 배경
   final ImageProvider? background;
   final CardRatio ratio;
-  final String? nickname;
 
   @override
   Widget build(BuildContext context) {
@@ -62,10 +60,10 @@ class LogCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.end,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _hero(u),
-                      SizedBox(height: 5 * u),
+                      _place(u),
+                      SizedBox(height: 4.5 * u),
                       _stats(u),
-                      SizedBox(height: 5 * u),
+                      SizedBox(height: 4 * u),
                       _footer(u),
                     ],
                   ),
@@ -105,35 +103,27 @@ class LogCard extends StatelessWidget {
         ),
       );
 
-  /// 제일 큰 숫자 하나 — 다이빙에서 가장 먼저 말하게 되는 값이 최대 수심이다
-  Widget _hero(double u) => Column(
-        children: [
-          Text(
-            _depth(log.maxDepth),
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 22 * u,
-              fontWeight: FontWeight.w800,
-              height: 1,
-              letterSpacing: -1 * u,
-            ),
-          ),
-          SizedBox(height: 1.5 * u),
-          Text(
-            '최대 수심',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 3.4 * u,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.6 * u,
-            ),
-          ),
-        ],
+  /// 어디서 했는지가 먼저다 — 숫자는 아래 네 칸에서 한꺼번에 읽힌다
+  Widget _place(double u) => Text(
+        log.pointName,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 8 * u,
+          fontWeight: FontWeight.w800,
+          height: 1.15,
+          letterSpacing: -0.3 * u,
+        ),
       );
 
+  /// 최대 수심이 맨 왼쪽 — 다이빙에서 가장 먼저 말하게 되는 값이다
   Widget _stats(double u) => Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _stat(u, _depth(log.maxDepth), '최대수심'),
+          _divider(u),
           _stat(u, '${log.bottomTime}분', '시간'),
           _divider(u),
           _stat(u, '${_trim(log.waterTemp)}°C', '수온'),
@@ -148,52 +138,42 @@ class LogCard extends StatelessWidget {
         color: Colors.white24,
       );
 
-  Widget _stat(double u, String value, String label) => Column(
-        children: [
-          Text(
-            value,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 6.5 * u,
-              fontWeight: FontWeight.w700,
-              height: 1.1,
+  /// 네 칸이 폭을 똑같이 나눠 쓴다 — 값 길이가 달라도 간격이 흔들리지 않는다
+  Widget _stat(double u, String value, String label) => Expanded(
+        child: Column(
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 6 * u,
+                  fontWeight: FontWeight.w700,
+                  height: 1.1,
+                ),
+              ),
             ),
-          ),
-          SizedBox(height: 0.6 * u),
-          Text(
-            label,
-            style: TextStyle(color: Colors.white60, fontSize: 2.9 * u),
-          ),
-        ],
+            SizedBox(height: 0.8 * u),
+            Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(color: Colors.white60, fontSize: 2.7 * u),
+            ),
+          ],
+        ),
       );
 
-  Widget _footer(double u) {
-    final who = nickname == null ? '' : ' · $nickname';
-    return Column(
-      children: [
-        Text(
-          log.pointName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 4.4 * u,
-            fontWeight: FontWeight.w700,
-          ),
+  Widget _footer(double u) => Text(
+        'DIVE #${log.diveNo} · ${log.dateDots}',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: Colors.white60,
+          fontSize: 2.9 * u,
+          letterSpacing: 0.3 * u,
         ),
-        SizedBox(height: 1.2 * u),
-        Text(
-          'DIVE #${log.diveNo} · ${log.dateDots}$who',
-          style: TextStyle(
-            color: Colors.white60,
-            fontSize: 2.9 * u,
-            letterSpacing: 0.3 * u,
-          ),
-        ),
-      ],
-    );
-  }
+      );
 
   /// 24.0 → 24, 24.5 → 24.5 (소수점 0 은 군더더기다)
   static String _trim(double v) =>

@@ -98,7 +98,6 @@ class _CardPreviewScreenState extends State<CardPreviewScreen> {
                     child: LogCard(
                       log: _log,
                       ratio: _ratio,
-                      nickname: '블루매니저',
                       background: _photo == null ? null : MemoryImage(_photo!),
                     ),
                   ),
