@@ -22,7 +22,8 @@
     "thumbs:backfill": "tsx scripts/backfill-thumbs.ts",
     "members:clear": "tsx scripts/clear-members.ts",
     "db:admins": "tsx scripts/ensure-admins.ts",
-    "db:export-config": "tsx scripts/export-config.ts"
+    "db:export-config": "tsx scripts/export-config.ts",
+    "member:create": "tsx scripts/create-member.ts"
   },
   "engines": {
     "node": ">=20"
