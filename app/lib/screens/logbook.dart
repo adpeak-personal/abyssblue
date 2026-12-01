@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../models.dart';
 import 'card_preview.dart';
+import 'log_form.dart';
 
 /// 내 로그북 목록.
 ///
@@ -39,6 +40,17 @@ class _LogbookScreenState extends State<LogbookScreen> {
     await next;
   }
 
+  /// 방금 쓴 로그는 바로 카드로 보내 준다 — 쓰자마자 자랑하는 흐름이다.
+  Future<void> _write() async {
+    final created = await Navigator.of(context).push<DiveLog>(
+      MaterialPageRoute(builder: (_) => LogFormScreen(api: widget.api)),
+    );
+    if (created == null || !mounted) return;
+    await _reload();
+    if (!mounted) return;
+    await _openCard(created);
+  }
+
   Future<void> _openCard(DiveLog log) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => CardPreviewScreen(log: log)),
@@ -57,6 +69,11 @@ class _LogbookScreenState extends State<LogbookScreen> {
             tooltip: '로그아웃',
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _write,
+        icon: const Icon(Icons.add),
+        label: const Text('로그 작성'),
       ),
       body: RefreshIndicator(
         onRefresh: _reload,

@@ -105,4 +105,15 @@ class Api {
     final res = await _http.get(Uri.parse('$apiBase/logs/$id'), headers: _headers());
     return DiveLog.fromJson(_decode(res) as Map<String, dynamic>);
   }
+
+  /// 로그 작성. 본문은 backend 의 createLogSchema 를 그대로 따른다 —
+  /// 서버가 유일한 검증자라 앱에서 한 번 더 깎지 않는다.
+  Future<DiveLog> createLog(Map<String, dynamic> body) async {
+    final res = await _http.post(
+      Uri.parse('$apiBase/logs'),
+      headers: _headers(json: true),
+      body: jsonEncode(body),
+    );
+    return DiveLog.fromJson(_decode(res) as Map<String, dynamic>);
+  }
 }
