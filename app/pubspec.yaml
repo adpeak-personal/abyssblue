@@ -60,6 +60,21 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # 한글 글꼴을 직접 넣는다.
+  #
+  # 카드를 이미지로 내보내는 게 이 앱의 결과물인데, 글꼴을 안 넣으면
+  # iOS(애플 고딕)와 안드로이드(노토)에서 같은 로그의 카드가 다르게 나온다.
+  # 플러터 웹에서는 아예 한글이 네모로 깨진다.
+  #
+  # 굵기는 둘만 넣는다 (하나에 5.9MB). 중간 굵기를 쓰면 가까운 쪽이 선택된다.
+  fonts:
+    - family: NotoSansKR
+      fonts:
+        - asset: assets/fonts/NotoSansKR-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansKR-Bold.ttf
+          weight: 700
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

@@ -7,9 +7,17 @@ import 'models.dart';
 
 /// 서버 주소.
 ///
-/// 지금은 테스트 도메인이다. 운영 도메인으로 옮길 때 여기와 함께
+/// 기본은 테스트 도메인이다. 운영 도메인으로 옮길 때 여기와 함께
 /// 서버의 CORS_ORIGIN, nginx server_name, 소셜 리다이렉트 URI 도 같이 바꾼다.
-const apiBase = 'https://site-test001.shop/api';
+///
+/// 빌드할 때 바꿀 수 있게 열어 뒀다. 브라우저로 미리 볼 때는 다른 출처라
+/// CORS 에 막히는데(실제 폰에서는 없는 문제다), 그때 로컬 서버로 돌린다:
+///
+///   flutter build web --dart-define=API_BASE=http://localhost:5030/api
+const apiBase = String.fromEnvironment(
+  'API_BASE',
+  defaultValue: 'https://site-test001.shop/api',
+);
 
 /// 서버가 돌려준 에러 메시지를 그대로 들고 온다 — 화면에 보여주려고.
 class ApiException implements Exception {
