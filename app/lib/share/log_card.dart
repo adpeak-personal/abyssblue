@@ -22,7 +22,7 @@ enum CardRatio {
 /// 골라 볼 수 있게 뒀다. 정해지면 나머지를 지우면 된다.
 enum CardStyle {
   centered('가운데'),
-  editorial('큰 숫자'),
+  bigPlace('큰 포인트'),
   topBottom('위아래'),
   panel('패널'),
   minimal('미니멀');
@@ -103,11 +103,22 @@ class LogCard extends StatelessWidget {
             ),
           ),
         );
+      case CardStyle.minimal:
+        // 글씨가 위에 있으니 위를 깐다
+        return const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: [0, 0.55],
+              colors: [Color(0xB3000000), Colors.transparent],
+            ),
+          ),
+        );
       case CardStyle.panel:
         return const ColoredBox(color: Color(0x1A000000));
       case CardStyle.centered:
-      case CardStyle.editorial:
-      case CardStyle.minimal:
+      case CardStyle.bigPlace:
         return const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -125,8 +136,8 @@ class LogCard extends StatelessWidget {
     switch (style) {
       case CardStyle.centered:
         return _centered(u);
-      case CardStyle.editorial:
-        return _editorial(u);
+      case CardStyle.bigPlace:
+        return _bigPlace(u);
       case CardStyle.topBottom:
         return _topBottom(u);
       case CardStyle.panel:
@@ -152,9 +163,9 @@ class LogCard extends StatelessWidget {
         ),
       );
 
-  // ── 2. 큰 숫자 ────────────────────────────────────────────
-  // 잡지 표지처럼 왼쪽에 붙이고 수심을 크게. 숫자가 주인공이다.
-  Widget _editorial(double u) => Padding(
+  // ── 2. 큰 포인트 ──────────────────────────────────────────
+  // 장소를 크게 세우고 숫자는 아래 한 줄로 내린다. 어디서 했는지가 주인공.
+  Widget _bigPlace(double u) => Padding(
         padding: EdgeInsets.fromLTRB(8 * u, 0, 8 * u, 9 * u),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.end,
@@ -162,32 +173,22 @@ class LogCard extends StatelessWidget {
           children: [
             Text(
               log.pointName,
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: Colors.white70,
-                fontSize: 4.2 * u,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.4 * u,
-              ),
-            ),
-            SizedBox(height: 1 * u),
-            Text(
-              _depth(log.maxDepth),
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 24 * u,
+                fontSize: 13 * u,
                 fontWeight: FontWeight.w800,
-                height: 0.95,
-                letterSpacing: -1.2 * u,
+                height: 1.05,
+                letterSpacing: -0.6 * u,
               ),
             ),
-            SizedBox(height: 2.5 * u),
+            SizedBox(height: 3 * u),
             Text(
               _oneLine(),
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: Colors.white70, fontSize: 3.2 * u),
+              style: TextStyle(color: Colors.white70, fontSize: 3.4 * u, height: 1.4),
             ),
             SizedBox(height: 2 * u),
             _footer(u, align: TextAlign.left),
@@ -251,28 +252,25 @@ class LogCard extends StatelessWidget {
       );
 
   // ── 5. 미니멀 ─────────────────────────────────────────────
-  // 숫자 하나와 장소만. 사진이 좋을 때 제일 보기 좋다.
+  // 장소 하나만 위에. 사진이 좋을 때 제일 보기 좋다 —
+  // 숫자를 다 빼서 사진을 가리는 게 거의 없다.
   Widget _minimal(double u) => Padding(
-        padding: EdgeInsets.fromLTRB(7 * u, 0, 7 * u, 10 * u),
+        padding: EdgeInsets.fromLTRB(8 * u, 9 * u, 8 * u, 0),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.end,
           children: [
             Text(
-              _depth(log.maxDepth),
+              log.pointName,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 20 * u,
+                fontSize: 11 * u,
                 fontWeight: FontWeight.w300,
-                height: 1,
-                letterSpacing: -0.5 * u,
+                height: 1.15,
+                letterSpacing: -0.4 * u,
               ),
             ),
-            SizedBox(height: 2.5 * u),
-            Container(width: 12 * u, height: 1, color: Colors.white38),
-            SizedBox(height: 2.5 * u),
-            _place(u, size: 4.6, weight: FontWeight.w500),
-            SizedBox(height: 1.2 * u),
-            _footer(u),
           ],
         ),
       );
@@ -307,9 +305,9 @@ class LogCard extends StatelessWidget {
         ],
       );
 
-  /// 큰 숫자 배치에서 쓰는 한 줄 요약
+  /// 큰 포인트 배치에서 쓰는 한 줄 요약 — 수심도 여기 들어간다
   String _oneLine() =>
-      '최대수심 · ${log.bottomTime}분 · ${_trim(log.waterTemp)}°C · 시야 ${_trim(log.visibility)}m';
+      '최대 ${_depth(log.maxDepth)} · ${log.bottomTime}분 · ${_trim(log.waterTemp)}°C · 시야 ${_trim(log.visibility)}m';
 
   Widget _divider(double u) => Container(width: 1, height: 7 * u, color: Colors.white24);
 
